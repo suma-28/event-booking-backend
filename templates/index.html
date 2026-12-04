@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Event Booking System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #141e30, #456b91);
+            margin: 0;
+            padding: 30px;
+        }
+
+        h1, h2 {
+            color: white;
+        }
+
+        .event-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px auto;
+            width: 320px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .event-card h3 {
+            color: #243b55;
+        }
+
+        .seats {
+            color: green;
+            font-weight: bold;
+        }
+
+        button {
+            background: #243b55;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #456b91;
+        }
+
+        .links {
+            margin: 25px;
+        }
+
+        .links a {
+            display: inline-block;
+            background: white;
+            color: #243b55;
+            padding: 12px 20px;
+            margin: 8px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Welcome to Event Booking System</h1>
+
+    <h2>Available Events</h2>
+
+    {% for event in events %}
+
+    <div class="event-card">
+
+        <h3>{{ event.name }}</h3>
+
+        <p>Ticket Price: ₹{{ event.price }}</p>
+
+        <p>Total Seats: 50</p>
+
+        <p class="seats">
+            Available Seats: {{ event.available_seats }}
+        </p>
+
+        <a href="{{ url_for('booking', event_id=event.id) }}">
+            <button>Book Now</button>
+        </a>
+
+    </div>
+
+    {% endfor %}
+
+    <div class="links">
+
+        <a href="/bookings">View All Bookings</a>
+
+        <a href="/admin">Admin Dashboard</a>
+
+    </div>
+
+</body>
+</html>

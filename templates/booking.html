@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Booking</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h2, h3 {
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 5px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: gray;
+            cursor: not-allowed;
+        }
+
+        .hold-details {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        #countdown {
+            font-size: 30px;
+            font-weight: bold;
+            text-align: center;
+            color: green;
+        }
+
+        .message {
+            color: green;
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Event Booking</h2>
+
+    <div id="resultMessage"></div>
+
+    {% if hold %}
+
+        <div class="hold-details"
+             id="holdDetails"
+             data-expiry="{{ hold.expires_at|int }}">
+
+            <h3>Seats Held Successfully!</h3>
+
+            <p><strong>Name:</strong> {{ hold.name }}</p>
+            <p><strong>Event:</strong> {{ hold.event }}</p>
+            <p><strong>Tickets:</strong> {{ hold.tickets }}</p>
+
+            <p>Your seats are held for 10 minutes.</p>
+            <p>Time remaining:</p>
+
+            <p id="countdown">Loading...</p>
+
+        </div>
+
+        <form id="confirmForm"
+              action="{{ url_for('confirm_hold', token=hold.token) }}"
+              method="POST">
+
+            <button type="submit">
+                Confirm Booking
+            </button>
+
+        </form>
+
+        <form id="holdStatusForm"
+              action="{{ url_for('check_hold', token=hold.token) }}"
+              method="POST">
+
+            <button type="submit">
+                Hold Seats for 10 Minutes
+            </button>
+
+        </form>
+
+    {% else %}
+
+        <form id="holdForm"
+              action="{{ url_for('create_hold') }}"
+              method="POST">
+
+            <input type="hidden"
+                   name="event_id"
+                   value="{{ event.id }}">
+
+            <input type="text"
+                   name="name"
+                   placeholder="Enter your name"
+                   required>
+
+            <input type="email"
+                   name="email"
+                   placeholder="Enter your email"
+                   required>
+
+            <input type="number"
+                   name="tickets"
+                   placeholder="Number of tickets"
+                   min="1"
+                   required>
+
+            <button type="button"
+                    id="confirmFirstButton">
+                Confirm Booking
+            </button>
+
+            <button type="submit">
+                Hold Seats for 10 Minutes
+            </button>
+
+        </form>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+// Confirm before holding seats
+
+const confirmFirstButton =
+    document.getElementById("confirmFirstButton");
+
+if (confirmFirstButton) {
+
+    confirmFirstButton.addEventListener("click", function() {
+
+        const message =
+            document.getElementById("resultMessage");
+
+        message.textContent =
+            "Please hold your seats first before confirming.";
+
+        message.className = "error";
+
+    });
+
+}
+
+
+// Check existing hold
+
+const holdStatusForm =
+    document.getElementById("holdStatusForm");
+
+if (holdStatusForm) {
+
+    holdStatusForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const button =
+            holdStatusForm.querySelector("button");
+
+        const message =
+            document.getElementById("resultMessage");
+
+        button.disabled = true;
+        button.textContent = "Checking Hold...";
+
+        try {
+
+            const response = await fetch(
+                holdStatusForm.action,
+                {
+                    method: "POST",
+                    body: new FormData(holdStatusForm)
+                }
+            );
+
+            const result = await response.text();
+
+            message.textContent = result;
+            message.className =
+                response.ok ? "message" : "error";
+
+        } catch (error) {
+
+            message.textContent =
+                "Unable to check your hold.";
+
+            message.className = "error";
+
+        } finally {
+
+            button.disabled = false;
+
+            button.textContent =
+                "Hold Seats for 10 Minutes";
+
+        }
+
+    });
+
+}
+
+
+// Countdown timer
+
+let countdownTimer = null;
+
+(function () {
+
+    const holdDetails =
+        document.getElementById("holdDetails");
+
+    const countdown =
+        document.getElementById("countdown");
+
+    if (!holdDetails || !countdown) {
+        return;
+    }
+
+    const expirySeconds = parseInt(
+        holdDetails.getAttribute("data-expiry"),
+        10
+    );
+
+    if (!Number.isFinite(expirySeconds)) {
+        countdown.textContent = "Unable to load timer";
+        return;
+    }
+
+    function updateCountdown() {
+
+        const remaining = Math.max(
+            0,
+            expirySeconds - Math.floor(Date.now() / 1000)
+        );
+
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+
+        countdown.textContent =
+            String(minutes).padStart(2, "0") + ":" +
+            String(seconds).padStart(2, "0");
+
+        if (remaining === 0) {
+
+            countdown.textContent = "Hold expired!";
+            countdown.style.color = "red";
+
+            clearInterval(countdownTimer);
+
+        }
+
+    }
+
+    updateCountdown();
+
+    countdownTimer =
+        setInterval(updateCountdown, 1000);
+
+})();
+
+
+// Confirm booking
+
+const confirmForm =
+    document.getElementById("confirmForm");
+
+if (confirmForm) {
+
+    confirmForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const button =
+            confirmForm.querySelector("button");
+
+        const message =
+            document.getElementById("resultMessage");
+
+        button.disabled = true;
+        button.textContent = "Confirming Booking...";
+
+        try {
+
+            const response = await fetch(
+                confirmForm.action,
+                {
+                    method: "POST",
+                    body: new FormData(confirmForm)
+                }
+            );
+
+            const result = await response.text();
+
+            if (response.ok) {
+
+                // Stop countdown
+                clearInterval(countdownTimer);
+
+                // Show confirmation message
+                message.textContent =
+                    "Booking confirmed successfully!";
+
+                message.className = "message";
+
+                // Hide temporary hold information
+                const holdDetails =
+                    document.getElementById("holdDetails");
+
+                if (holdDetails) {
+                    holdDetails.style.display = "none";
+                }
+
+                // Hide confirmation and hold buttons
+                confirmForm.style.display = "none";
+
+                if (holdStatusForm) {
+                    holdStatusForm.style.display = "none";
+                }
+
+            } else {
+
+                message.textContent = result;
+                message.className = "error";
+
+                button.disabled = false;
+                button.textContent = "Confirm Booking";
+
+            }
+
+        } catch (error) {
+
+            message.textContent =
+                "Unable to confirm booking. Please try again.";
+
+            message.className = "error";
+
+            button.disabled = false;
+            button.textContent = "Confirm Booking";
+
+        }
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>
+

@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>All Bookings</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eaf0f6;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #243b55;
+        }
+
+        .search-box {
+            margin: 25px auto;
+        }
+
+        input {
+            padding: 12px;
+            width: 280px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .search-btn {
+            padding: 12px 20px;
+            background: #243b55;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .clear-btn {
+            padding: 12px 20px;
+            background: #456b91;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        table {
+            margin: 25px auto;
+            border-collapse: collapse;
+            background: white;
+            width: 90%;
+        }
+
+        th, td {
+            padding: 15px;
+            border: 1px solid #ccc;
+        }
+
+        th {
+            background: #243b55;
+            color: white;
+        }
+
+        .cancel-btn {
+            background: red;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>All Bookings</h1>
+
+    <form action="{{ url_for('bookings') }}" method="GET"
+          class="search-box">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search ID, customer or event..."
+            value="{{ search }}"
+        >
+
+        <button type="submit" class="search-btn">
+            Search
+        </button>
+
+        <a href="{{ url_for('bookings') }}" class="clear-btn">
+            Clear
+        </a>
+
+    </form>
+
+    {% if bookings %}
+
+    <table>
+        <tr>
+            <th>Booking ID</th>
+            <th>Customer Name</th>
+            <th>Event Name</th>
+            <th>Tickets</th>
+            <th>Action</th>
+        </tr>
+
+        {% for booking in bookings %}
+
+        <tr>
+            <td>{{ booking.id }}</td>
+            <td>{{ booking.name }}</td>
+            <td>{{ booking.event }}</td>
+            <td>{{ booking.tickets }}</td>
+
+            <td>
+                <form
+                    action="{{ url_for('cancel_booking', booking_id=booking.id) }}"
+                    method="POST"
+                    onsubmit="return confirm('Are you sure you want to cancel?');">
+
+                    <button type="submit" class="cancel-btn">
+                        Cancel Booking
+                    </button>
+
+                </form>
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+    {% else %}
+
+        <h3>No matching bookings found.</h3>
+
+    {% endif %}
+
+    <a href="/">Back to Home</a>
+
+</body>
+</html>
