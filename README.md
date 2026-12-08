@@ -82,7 +82,7 @@ python app.py
 
 Open this address in your browser:
 
-http://127.0.0.1:5000
+https://event-booking-backend-pdm4.onrender.com/?utm_source=chatgpt.com
 
 ## 6. Admin Login
 
